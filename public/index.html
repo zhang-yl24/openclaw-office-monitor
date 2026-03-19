@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>办公室监控</title>
+  <style>
+    :root{--text:#243247;--muted:#6c7f99;--green:#58d7a8;--amber:#f2c75d;--red:#ea8c91;--line:#dce6f2}
+    *{box-sizing:border-box} body{margin:0;font-family:ui-rounded,-apple-system,BlinkMacSystemFont,'PingFang SC','Segoe UI',sans-serif;background:linear-gradient(180deg,#f4f8fd 0%,#edf3fb 100%);color:var(--text)}
+    .page{padding:14px}.layout{display:grid;grid-template-columns:minmax(860px,2fr) 320px;gap:14px;align-items:start;max-width:1500px;margin:0 auto}
+    .left-stack{display:grid;gap:14px}.panel{border:1px solid rgba(255,255,255,.75);border-radius:28px;padding:14px;background:rgba(255,255,255,.76);box-shadow:0 10px 24px rgba(77,110,149,.08);backdrop-filter:blur(10px)}
+    .zone-work{background:linear-gradient(180deg,#d9ebff 0%,#cfe5fb 100%)} .zone-lounge{background:linear-gradient(180deg,#e8f5ed 0%,#dff1e7 100%)}
+    .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.panel-title{font-size:18px;font-weight:800}.panel-note{color:var(--muted);font-size:12px}
+    .desk-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.desk{background:rgba(255,255,255,.40);border:1px solid rgba(255,255,255,.70);border-radius:22px;padding:10px;min-height:148px}
+    .desk-top{display:flex;justify-content:space-between;align-items:center;color:#6881a3;font-size:12px;margin-bottom:10px}.light{width:52px;height:10px;border-radius:999px;background:#c8d6e8}.light.executing{background:var(--green)}.light.waiting{background:var(--amber)}.light.error{background:var(--red)}.light.resting{background:#c8d6e8}
+    .agent-card{min-height:88px;border-radius:18px;border:1.5px solid #77e2b6;background:linear-gradient(180deg,#ecfaf4 0%,#e5f7ef 100%);padding:10px;display:flex;flex-direction:column;justify-content:space-between}.agent-card.waiting{border-color:#f1cb66;background:linear-gradient(180deg,#fff9ea 0%,#fff5de 100%)}.agent-card.error{border-color:#eba0a6;background:linear-gradient(180deg,#fff1f2 0%,#ffe8ea 100%)}.agent-card.resting{border-color:#cfdae8;background:linear-gradient(180deg,#fff 0%,#f7f9fc 100%)}
+    .agent-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.avatar{font-size:18px;line-height:1}.badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;border-radius:999px;padding:4px 8px;background:#cef4e3;color:#107554}.badge.waiting{background:#fff1c4;color:#966200}.badge.error{background:#ffdce0;color:#a82f3b}.badge.resting{background:#edf1f5;color:#5f6f85}
+    .agent-name{font-size:15px;font-weight:800;line-height:1.25;word-break:break-word}.dot{width:8px;height:8px;border-radius:999px;background:#21c58c}.dot.waiting{background:#e0b742}.dot.error{background:#e06a75}.dot.resting{background:#95a6bc}
+    .empty{color:#8a99b0;text-align:center;font-size:14px;padding:48px 16px}.lounge-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    .sidebar{display:grid;gap:14px}.summary h2{margin:0 0 8px;font-size:14px;color:#8294ac}.headline{font-size:15px;font-weight:800;line-height:1.4;margin-bottom:8px}.warn-line{color:#6f8097;font-size:13px}.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.metric{border-radius:22px;padding:14px;border:1.5px solid transparent;background:#fff}.metric.green{background:#e7f8ef;border-color:#9de7c5}.metric.amber{background:#fff8e5;border-color:#f2d470}.metric.blue{background:#e8f1fb;border-color:#a9c9f0}.metric.gray{background:#f6f8fb;border-color:#d9e0ea}.metric .k{color:#71839b;font-size:12px;margin-bottom:8px}.metric .v{font-size:32px;font-weight:800;line-height:1;margin-bottom:6px}.metric .d{color:#6f8097;font-size:12px}
+    .notes h3{margin:0 0 12px;font-size:15px}.note-list{display:grid;gap:8px}.note-row{background:rgba(247,250,254,.95);border-radius:14px;padding:10px 12px;color:#39506f;font-size:13px}.pager{display:flex;align-items:center;gap:6px}.pager button{border:none;border-radius:999px;background:rgba(255,255,255,.82);color:#4d607b;padding:4px 8px;cursor:pointer;box-shadow:0 2px 8px rgba(47,73,103,.06);font-size:12px}.pager button:disabled{opacity:.45;cursor:default}.pager span{font-size:11px;color:#6f8097;min-width:34px;text-align:center}
+    @media (max-width:1280px){.layout{grid-template-columns:1fr}.sidebar{grid-template-columns:1fr 1fr}} @media (max-width:960px){.desk-grid,.lounge-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="page"><div class="layout">
+    <div class="left-stack">
+      <section class="panel zone-work"><div class="panel-head"><div class="panel-title">工作区</div><div style="display:flex;align-items:center;gap:12px;"><div class="panel-note">执行中 / 等待中 / 报错</div><div class="pager" id="workspacePager"></div></div></div><div class="desk-grid" id="workspace"></div></section>
+      <section class="panel zone-lounge"><div class="panel-head"><div class="panel-title">休息室</div><div style="display:flex;align-items:center;gap:12px;"><div class="panel-note">当前不干活的 agent</div><div class="pager" id="loungePager"></div></div></div><div class="lounge-grid" id="lounge"></div></section>
+    </div>
+    <aside class="sidebar">
+      <section class="panel summary"><h2>办公室总览</h2><div class="headline" id="headline">当前主忙线：加载中…</div><div class="warn-line" id="riskLine">正在读取最新状态。</div><div class="metric-grid"><div class="metric green"><div class="k">活跃执行</div><div class="v" id="activeCount">0</div><div class="d">执行中的 agent</div></div><div class="metric amber"><div class="k">待处理风险</div><div class="v" id="riskCount">0</div><div class="d">等待中 + 报错</div></div><div class="metric blue"><div class="k">休息中</div><div class="v" id="restCount">0</div><div class="d">当前不干活的 agent</div></div><div class="metric gray"><div class="k">最近刷新</div><div class="v" id="refreshLabel" style="font-size:24px">--</div><div class="d">快照更新时间</div></div></div></section>
+      <section class="panel notes"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;"><h3>近期观察</h3><div class="panel-note">当前 agent 自动同步</div></div><div class="note-list" id="notes"></div></section>
+    </aside>
+  </div></div>
+  <script>
+    const stateLabel = { executing:'执行中', waiting:'等待中', resting:'休息中', error:'报错' }
+    const WORKSPACE_PAGE_SIZE = 8, LOUNGE_PAGE_SIZE = 8
+    const stateRank = { error:0, waiting:1, executing:2, resting:3 }
+    let pages = { workspace:0, lounge:0 }, previousUpdatedAt = new Map()
+    const el = id => document.getElementById(id), shrimp = '🦞'
+    function normName(key){ const m=/^agent:([^:]+)/.exec(key||''); return m?m[1]:key }
+    function stateFor(s, now){ const age = now - (s.updatedAt || now); const text = `${s.label||''} ${s.displayName||''}`.toLowerCase(); if(/error|failed|异常|报错/.test(text)) return 'error'; if(/waiting|approval|captcha|auth|login|blocked|等待|审批|确认|输入|卡住/.test(text)) return 'waiting'; if(age <= 10*60*1000) return 'executing'; if(age <= 35*60*1000) return 'waiting'; return 'resting' }
+    function formatAgo(ms){ const s=Math.max(0,Math.floor(ms/1000)); if(s<60) return `${s} 秒前`; const m=Math.floor(s/60); if(m<60) return `${m} 分钟前`; const h=Math.floor(m/60); return `${h} 小时前` }
+    function titleName(name){ return name.replace(/-/g,' ')}
+    function agentCard(agent){ return `<div class="agent-card ${agent.state}"><div class="agent-top"><div class="avatar">${shrimp}</div><div style="display:flex;align-items:center;gap:8px;"><span class="badge ${agent.state}">${stateLabel[agent.state]}</span><span class="dot ${agent.state}"></span></div></div><div class="agent-name">${titleName(agent.name)}</div></div>` }
+    function renderPager(node,current,total,key){ if(total<=1){node.innerHTML='';return} node.innerHTML=`<button ${current===0?'disabled':''} onclick="window.__officePage('${key}',-1)">上一页</button><span>${current+1}/${total}</span><button ${current>=total-1?'disabled':''} onclick="window.__officePage('${key}',1)">下一页</button>` }
+    window.__officePage=(key,delta)=>{ pages[key]=Math.max(0,pages[key]+delta); load() }
+    function paged(list,key,size){ const total=Math.max(1,Math.ceil(list.length/size)); pages[key]=Math.min(pages[key],total-1); const start=pages[key]*size; return {items:list.slice(start,start+size), total} }
+    async function load(){
+      try {
+        const r = await fetch('/bridge/snapshot', { cache:'no-store' })
+        const j = await r.json()
+        const rows = (j.sessionsResult && j.sessionsResult.sessions) || []
+        const configured = (j.configuredAgents && j.configuredAgents.length) ? j.configuredAgents : [...new Set(rows.map(x => normName(x.key)).filter(Boolean))]
+        const map = new Map(); const now = j.now || Date.now()
+        const agentRows = rows.filter(x => (x.key||'').startsWith('agent:'))
+        for (const s of agentRows) {
+          const name = normName(s.key); const prev = map.get(name); if (!prev || (s.updatedAt||0) >= (prev.updatedAt||0)) map.set(name, s)
+        }
+        const agents = configured.map(name => {
+          const s = map.get(name), updatedAt = s?.updatedAt || 0, prevUpdated = previousUpdatedAt.get(name) || 0
+          const state = s ? stateFor(s, now) : 'resting'
+          const justChanged = updatedAt > prevUpdated
+          previousUpdatedAt.set(name, Math.max(prevUpdated, updatedAt))
+          return { key:s?.key||`configured:${name}`, name, state, updatedAt, justChanged, meta:s?`最近活跃：${formatAgo(now-updatedAt)}`:'暂无最近会话' }
+        }).sort((a,b)=> stateRank[a.state]-stateRank[b.state] || b.updatedAt-a.updatedAt || a.name.localeCompare(b.name))
+
+        const workspaceAll = agents.filter(a => ['executing','waiting','error'].includes(a.state))
+        const loungeAll = agents.filter(a => a.state === 'resting')
+        const workspacePage = paged(workspaceAll,'workspace',WORKSPACE_PAGE_SIZE)
+        const loungePage = paged(loungeAll,'lounge',LOUNGE_PAGE_SIZE)
+        renderPager(el('workspacePager'), pages.workspace, workspacePage.total, 'workspace')
+        renderPager(el('loungePager'), pages.lounge, loungePage.total, 'lounge')
+
+        const desks = Array.from({length:8}).map((_,i)=>workspacePage.items[i])
+        el('workspace').innerHTML = desks.map((agent,i)=>`<div class="desk"><div class="desk-top"><span>工位 ${i+1}</span><span class="light ${agent?agent.state:'resting'}"></span></div>${agent?agentCard(agent):'<div class="empty">空工位</div>'}</div>`).join('')
+        el('lounge').innerHTML = loungePage.items.length ? loungePage.items.map(agentCard).join('') : '<div class="empty" style="grid-column:1/-1">当前没有处于休息中的 agent</div>'
+
+        el('headline').textContent = `当前主忙线：${workspaceAll.slice(0,4).map(a=>titleName(a.name)).join('、') || '暂无'} 等`
+        el('riskLine').textContent = workspaceAll.some(a=>a.state==='error'||a.state==='waiting') ? `当前有 ${workspaceAll.filter(a=>a.state==='waiting').length} 个等待项，${workspaceAll.filter(a=>a.state==='error').length} 个报错项。` : '当前没有明显阻塞或报错。'
+        el('activeCount').textContent = String(workspaceAll.filter(a=>a.state==='executing').length)
+        el('riskCount').textContent = String(workspaceAll.filter(a=>a.state==='waiting'||a.state==='error').length)
+        el('restCount').textContent = String(loungeAll.length)
+        el('refreshLabel').textContent = '0 秒'
+        el('notes').innerHTML = agents.slice(0,8).map(a=>`<div class="note-row"><strong>${titleName(a.name)}</strong>：${a.meta}${a.justChanged ? ' · 刚更新' : ''}</div>`).join('')
+        window.__lastRefresh = now
+      } catch (e) {
+        el('headline').textContent = '办公室监控加载失败'; el('riskLine').textContent = String(e)
+      }
+    }
+    load(); setInterval(load, 2500); setInterval(()=>{ if(!window.__lastRefresh) return; el('refreshLabel').textContent = formatAgo(Date.now()-window.__lastRefresh).replace('前','') }, 1000)
+  </script>
+</body>
+</html>
